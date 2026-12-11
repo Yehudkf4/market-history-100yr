@@ -148,6 +148,7 @@ legend { font-weight: 650; padding: 0 6px 0 0; font-size: 14px; }
   main { padding-inline: 12px; }
   .chart-panel { padding: 10px; }
   .explorer-options, .year-controls { justify-content: flex-start; }
+  #log { order: 3; flex-basis: 100%; align-self: flex-start; min-height: 28px; padding: 2px 0; font-size: 12px; }
   .compare-options { grid-template-columns: 1fr; }
   dialog { margin: auto 0 0; max-height: 83dvh; max-width: none; width: 100%; border-radius: 14px 14px 0 0; }
 }
@@ -156,6 +157,10 @@ legend { font-weight: 650; padding: 0 6px 0 0; font-size: 14px; }
   .presets button { padding-inline: 6px; }
   .snapshots, .estate-stats { grid-template-columns: 1fr; }
 }
+#mortgage { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; }
+#mortgage small, #mortgage-detail { display: block; font-size: 11px; font-weight: 500; line-height: 1.3; color: var(--muted); }
+#mortgage-detail { margin: 3px 0 0; }
+.rank-note { margin: 7px 0 0; }
 .calc-fields { margin: 8px 0; justify-content: flex-start; }
 .calc-fields label { flex: 1 1 220px; justify-content: space-between; }
 .calc-fields input { width: 85px; border: 1px solid var(--line); padding: 6px; border-radius: 6px; background: var(--white); }
@@ -173,11 +178,11 @@ legend { font-weight: 650; padding: 0 6px 0 0; font-size: 14px; }
 
   <section class="hero" id="explorer">
     <h1>What happened to $10,000?</h1>
-    <p class="subtitle">Pick a year. See what $10,000 in U.S. stocks could buy 10 or 25 years later.</p>
-    <p class="intro">I pulled 100 years of numbers behind what we keep arguing about. Pick a year and see for yourself.</p>
+    <p class="subtitle">See what $10,000 in U.S. stocks could actually buy 10 or 25 years later.</p>
+    <p class="intro">I pulled 100 years of numbers behind what we always debate. Pick any year and see for yourself.</p>
     <div class="panel chart-panel">
       <div class="year-controls">
-        <label class="field">Start year <select id="start"></select></label>
+        <label class="field">Start at year end <select id="start"></select></label>
         <div class="controls presets" id="presets" role="group" aria-label="Preset start years"></div>
       </div>
       <div class="explorer-options">
@@ -195,6 +200,7 @@ legend { font-weight: 650; padding: 0 6px 0 0; font-size: 14px; }
           <div><div id="span" class="date-label"></div><strong class="figure" id="balance"></strong></div>
           <div class="result-detail"><strong id="rate"></strong><div id="rank" class="note"></div></div>
         </div>
+        <p id="rank-note" class="note rank-note" hidden></p>
         <div id="explorer-legend" class="legend"></div>
         <div id="explorer-chart" class="chart-host"></div>
         <div id="gauge-wrap" class="gauge-wrap" hidden>
@@ -206,7 +212,7 @@ legend { font-weight: 650; padding: 0 6px 0 0; font-size: 14px; }
         <div id="context-readout" class="context" hidden></div>
         <div class="chart-footer">
           <button type="button" id="compare-open" class="action" aria-haspopup="dialog">+ Add a comparison</button>
-          <span class="note" id="comparison-status">Dividends reinvested. Tap a chart to read the values.</span>
+          <span class="note" id="comparison-status">Dividends reinvested. Tap the chart for exact numbers.</span>
         </div>
       </div>
     </div>
@@ -214,6 +220,7 @@ legend { font-weight: 650; padding: 0 6px 0 0; font-size: 14px; }
 
   <section id="rentals">
     <h2>Rental homes vs. stocks</h2>
+    <p class="subtitle">What if you bought a rental instead of stocks?</p>
     <div id="rental-verdict" class="lede"></div>
     <div class="controls estate-tabs" id="estate-tabs" role="group" aria-label="Real estate comparisons"></div>
     <div class="panel chart-panel estate-panel">
@@ -227,8 +234,9 @@ legend { font-weight: 650; padding: 0 6px 0 0; font-size: 14px; }
           <div class="controls spare" role="group" aria-label="Spare rent">
             <span class="field-label">Spare rent</span>
             <button type="button" id="spare-property" aria-pressed="true">Buys more property</button>
-            <button type="button" id="spare-bills" aria-pressed="false">Saved in cash</button>
+            <button type="button" id="spare-bills" aria-pressed="false">Held in Treasury bills</button>
           </div>
+          <p id="mortgage-detail" class="note" hidden></p>
           <p id="spare-note" class="note"></p>
         </div>
       </div>
@@ -262,7 +270,7 @@ legend { font-weight: 650; padding: 0 6px 0 0; font-size: 14px; }
     <div id="crash-grid" class="crash-grid"></div>
     <p id="crash-takeaway" class="lede prose-note"></p>
     <details id="cross-details">
-      <summary>High inflation, the full correlations and worst drops</summary>
+      <summary>High inflation, how assets move together, and worst drops</summary>
       <div class="detail-body" id="cross-body"></div>
     </details>
   </section>
@@ -326,7 +334,7 @@ legend { font-weight: 650; padding: 0 6px 0 0; font-size: 14px; }
       </div>
     </details>
   </section>
-  <footer>History only, not a prediction. <strong>Yehudah</strong></footer>
+  <footer>Just the history, not a prediction.<br><strong>Yehudah</strong></footer>
 </main>
 
 <dialog id="compare-dialog" aria-labelledby="compare-title">
@@ -385,6 +393,48 @@ const safe = value => String(value ?? "No data").replace(/[&<>"']/g,
   ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&#34;", "'": "&#39;"})[ch]);
 const plain = text => String(text).replace(/[\u2013\u2014]/g, " to ").replace(/(\d{4})-(?=\d{4}\b|\d{2}\b(?!-\d))/g, "$1 to ")
   .replace(/reward per bump/gi, "Return for the swings you take").replace(/bumpiness/gi, "Yearly swings");
+const cleanPublic = text => String(text)
+  .replace(/\s*\((?:raw|src|audit)\/[^)]*\)/g, "")
+  .replace(/,?\s*\b(?:raw|src|audit)\/[^\s,;)]+/g, "")
+  .replace(/\s*\((?:locked\s+)?bucket\s*\d\)/gi, "")
+  .replace(/,?\s*\bvia\s+(?:locked\s+)?bucket\s*\d(?:\.json)?(?:\s+and\s+bucket\s*\d(?:\.json)?)?/gi, "")
+  .replace(/\s*\bbucket\s*\d\s*\/\s*bucket\s*\d\b/gi, "")
+  .replace(/,?\s*\b(?:and|in|from)\s+(?:the\s+)?locked\s+bucket\s*\d(?:\s+and\s+bucket\s*\d)?\b/gi, "")
+  .replace(/,?\s*\blocked\s+bucket\s*\d\b,?/gi, "")
+  .replace(/\s*\bbucket\s*\d(?:\.json)?\b/gi, "")
+  .replace(/\bfrozen daily observations\b/gi, "daily observations")
+  .replace(/\.{2,}/g, ".").replace(/\s+,/g, ",").replace(/,\s*\./g, ".").replace(/\s+([.;])/g, "$1").replace(/\(\s*\)/g, "").replace(/\s{2,}/g, " ").trim();
+const prose = text => /^https?:\/\/\S+$/.test(String(text).trim()) ? String(text) : proseWords(cleanPublic(text));
+const proseWords = text => String(text)
+  .replace(/\bNFI-ODCE\b/g, "NFI\u0001ODCE").replace(/\bN-PORT\b/g, "N\u0001PORT")
+  .replace(/\b09-Dec-2026\b/g, "Dec 9, 2026")
+  .replace(/\b(\d{1,2})-(yr|year)s?\b/gi, "$1 year")
+  .replace(/\bCopied\.json\b/gi, "Copied from the stock and inflation data")
+  .replace(/\bShiller ie_data\.xls\b,?/g, "Shiller data").replace(/\bie_data\.xls\b,?/g, "Shiller data")
+  .replace(/\s*\(geometric\)/gi, "")
+  .replace(/\b(gpt|opus)-(?=\d)/gi, "$1 ")
+  .replace(/(\d)-(sol)\b/gi, "$1 $2")
+  .replace(/\b(\d{4}) Q([1-4]) - (\d{4}) Q([1-4])\b/g, "$1 Q$2 to $3 Q$4")
+  .replace(/ - (?=dgs10_dec31_check\b)/g, ". ")
+  .replace(/\b((?:[A-Za-z]+-)?\d+(?:\.\d+)?)-(?=(?:month|yr|year)\b)/gi, "$1 ")
+  .replace(/\b(mid|end|start|next|past|Dec|forward)-(?=\d)/gi, "$1 ")
+  .replace(/\bdot-com\b/gi, "dot com")
+  .replace(/\bex-US\b/g, "outside the U.S.")
+  .replace(/\bCase-Shiller\b/g, "Case Shiller")
+  .replace(/\bDimson-Marsh-Staunton\b/g, "Dimson, Marsh and Staunton")
+  .replace(/\bT-bills?\b/gi, m => m.replace("-", " "))
+  .replace(/\b(\d{4})-(?=(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b)/g, "$1 to ")
+  .replace(/\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\d{4})-((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\d{4})\b/g, "$1 to $2")
+  .replace(/\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\d{4}) to (?=(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\d{4}\b)/g, "$1 to ")
+  .replace(/histories - Russia/g, "histories. Russia")
+  .replace(/\) - so /g, "), so ")
+  .replace(/ - outside (source|data)/g, ", outside $1")
+  .replace(/Titans - it is/g, "Titans. It is")
+  .replace(/dividend yield - one method/g, "dividend yield, one method")
+  .replace(/Fund Index - Open End/g, "Fund Index, Open End")
+  .replace(/\(([A-Za-z]+)-([A-Za-z]+)\)/g, "($1 $2)")
+  .replace(/([A-Za-z])-([A-Za-z])/g, "$1 $2")
+  .replace(/\u0001/g, "-");
 const sourceLink = (url, text) => `<a href="${safe(url)}">${safe(text)}</a>`;
 const note = text => `<p class="note">${safe(text)}</p>`;
 const setText = (id, text) => { byId(id).textContent = text; };
@@ -734,6 +784,11 @@ function updateExplorer() {
   setText("balance", money(balance));
   setText("rate", `${rate(cagr(balance, length))} a year`);
   setText("rank", `Rank ${rank} of ${count} periods of ${length} ${length === 1 ? "year" : "years"}`);
+  const rankNote = byId("rank-note");
+  rankNote.hidden = length !== 25;
+  rankNote.textContent = length === 25
+    ? `This chart ranks ${count} stretches of 25 years, starting from the end of ${first}. The full history below counts ${b1.rolling["25y"].after_inflation.periods}, because it also includes the end of ${first - 1} to the end of ${first - 1 + 25}.`
+    : "";
   const lines = [plotLine("S&P 500", blue, path)];
   const delayed = [];
   [...state.assets].forEach((key, index) => {
@@ -748,7 +803,8 @@ function updateExplorer() {
   const gaugeLine = gauge ? plotLine(gauge.label, teal,
     Object.fromEntries(years(state.start, end).map(y => [y, valueAt(state.gauge, y)])), 0, v => units(state.gauge, v)) : null;
   byId("gauge-wrap").hidden = !gauge;
-  const context = contextCard(state.gauge);
+  let context = contextCard(state.gauge);
+  if (context && end < last) context = `<div class="note latest-label">Latest readings, outside this chart</div>` + context;
   byId("context-readout").hidden = !context;
   html("context-readout", context);
   const visibleBands = bands.filter(event => event.end >= state.start && event.start <= end);
@@ -766,7 +822,7 @@ function updateExplorer() {
       label: gauge.label, bands, gauge: true, axis: gaugeLine.format, extraLines: lines}));
   } else clearChart("gauge-chart");
   setText("comparison-status", delayed.length ? delayed.join(". ") + " at the stock line’s value that year."
-    : "Stock dividends reinvested. Tap the chart to read the values.");
+    : "Dividends reinvested. Tap the chart for exact numbers.");
   updateCompare();
 }
 
@@ -783,7 +839,7 @@ function pickStart(value) {
   updateExplorer();
 }
 
-selectOptions("start", data.years.map(year => [year, year]));
+selectOptions("start", data.years.filter(year => year < last).map(year => [year, year]));
 byId("start").addEventListener("change", e => pickStart(e.target.value));
 onControls("presets", key => {
   pickStart(key);
@@ -844,6 +900,7 @@ const downPct = rate(data.down_payment, 0);
 const mortgagePct = rate(1 - data.down_payment, 0);
 const downLabel = `${downPct} down (${mortgagePct} mortgage)`;
 const financing = start => `${downLabel}, ${exactPct(data.residential[start].mortgage_rate * 100, 2)} interest, ${data.mortgage_term} years`;
+const mortgageTerms = start => `${exactPct(data.residential[start].mortgage_rate * 100, 2)} interest for ${data.mortgage_term} years`;
 const housing = data.home_decline;
 const realEstateDrawBand = [{start: housing.start, end: housing.end, color: "#efebe3"}];
 
@@ -876,8 +933,9 @@ function renderResidential(model, ownerView) {
   const lines = [plotLine(homeName, teal, home[mode]), plotLine(stockName, blue, stocks[mode], 1)];
   const assumptions = ownerView
     ? `Payments bought a place to live and built home equity. The stock line starts with only the same ${exactMoney(base)}. The mortgage is paid off by ${model.paid_off_year}.`
-    : `${mortgage ? (spare === "property" ? "Buys more homes with spare rent" : "Saves spare rent in Treasury bills") : "Reinvests net rent in homes"},
-        no closing costs or vacancies, net rent yield held flat after ${data.observed_rent_last}.`;
+    : mortgage
+      ? `${spare === "property" ? "Assumes net rent buys more homes" : "Assumes spare rent is held in Treasury bills"}, no closing costs or vacancies, and net rent yield stays flat after ${data.observed_rent_last}. Borrowing works both ways: in a real downturn, like the 1970s farmland bust Buffett wrote about, owners with big loans can get wiped out.`
+      : `Assumes net rent buys more homes, no closing costs or vacancies, and net rent yield stays flat after ${data.observed_rent_last}.`;
   const stockExplanation = stockKey !== "stocks"
     ? "The stock line reinvests dividends and gets the same extra cash as the rental at the same year ends." : "";
   const startLabel = `${span(start, last)} · ${basisLabel(adjusted)}`;
@@ -888,7 +946,7 @@ function renderResidential(model, ownerView) {
     : home[mode][last] > stocks[mode][last] ? "The rental finished ahead" : "Stocks finished ahead";
   html("estate-result", `<h3>${finding}</h3>
     ${note(startLabel)}<div class="estate-assumptions"><strong>${description}</strong>
-    ${mortgage || ownerView ? note(financing(start)) : ""}${note(assumptions)}</div>
+    ${ownerView ? note(`${downPct} down, ${mortgageTerms(start)}`) : ""}${note(assumptions)}</div>
     <div class="estate-stats">${estateStat(lines[0], home[mode][last], home.irr, showCash ? home.cash_put_in : null, irrBasis)}
     ${estateStat(lines[1], stocks[mode][last], stocks.irr, showCash ? stocks.cash_put_in : null, irrBasis)}</div>`);
   html("estate-extra", note(`The shaded stretch marks ${yearRange(housing.start, housing.end)}, when national home prices fell
@@ -966,7 +1024,10 @@ function updateEstate() {
   pressed(byId("estate-log"), log);
   pressed(byId("paid-cash"), !mortgage);
   pressed(byId("mortgage"), mortgage);
-  setText("mortgage", financing(start));
+  byId("mortgage").innerHTML = `${safe(downPct + " down")}<small>${safe(mortgageTerms(start))}</small>`;
+  byId("mortgage").setAttribute("aria-label", `${downPct} down, ${mortgageTerms(start)}`);
+  setText("mortgage-detail", mortgageTerms(start));
+  byId("mortgage-detail").hidden = true;
   setText("spare-note", mortgage ? "" : "Spare rent choices apply when you use a mortgage.");
   for (const key of ["property", "bills"]) {
     const el = byId(`spare-${key}`);
@@ -985,11 +1046,11 @@ const homeMultiple = price1975.nominal[last] / base;
 const realMultiple = price1975.real[last] / base;
 const cpi65 = data.residential[study65].cpi_multiple;
 const cpi75 = data.residential[study75].cpi_multiple;
-html("rental-verdict", `<p>Paid in cash, a rental home and the S&amp;P 500 both earned about 10% a year over the longer study.
-  In ${study65}, ${safe(financing(study65))} helped the rental earn ${rate(properties65.mortgage_property.irr)} a year
-  vs. ${rate(properties65.matched_property.irr)} for stocks on the same cash. In ${study75}, the rental with
-  ${safe(financing(study75))} finished behind stocks, ${rate(properties75.mortgage_property.irr)}
-  vs. ${rate(properties75.matched_property.irr)} a year.</p>`);
+html("rental-verdict", `<p>Bought in cash, a rental home and the S&amp;P 500 both made about 10% a year since ${study65}.
+  With ${safe(downPct)} down on a ${data.mortgage_term} year mortgage at ${exactPct(data.residential[study65].mortgage_rate * 100, 2)} in ${study65},
+  the rental beat stocks, ${rate(properties65.mortgage_property.irr)} vs. ${rate(properties65.matched_property.irr)} a year on the same cash.
+  Starting in ${study75} with a ${exactPct(data.residential[study75].mortgage_rate * 100, 2)} mortgage, the rental finished behind stocks,
+  ${rate(properties75.mortgage_property.irr)} vs. ${rate(properties75.matched_property.irr)} a year.</p>`);
 setText("housing-indexes", `For ${study75} to ${last}, FHFA’s national all transactions index rose
   ${times(data.metro["United States"].multiple)} from Q4 to Q4. The model uses a different national index, up
   ${times(homeMultiple)} from December to December (${exactMoney(base)} to ${money(price1975.nominal[last])}),
@@ -1018,9 +1079,9 @@ const qLines = [plotLine("QQQ", teal, growth("qqq", q.start, last, false)),
 setText("qqq-lead", `QQQ took about ${q.catch - q.start} years from the end of ${q.start} to catch the S&P 500.
   From the end of ${q.catch} to the end of ${last}, QQQ grew ${times(q.qqq_multiple)} and the S&P 500 grew ${times(q.stocks_multiple)}.`);
 html("qqq-legend", qLines.map(line => `${legendItem(line)} <strong>${money(line.path[last])}</strong>`).join(" "));
-setText("qqq-catch", `The catch: They were close at the end of ${q.catch}, at ${money(q.at_catch.qqq)} for QQQ and
-  ${money(q.at_catch.stocks)} for stocks. QQQ slipped behind the next year and stayed ahead at each year end from
-  ${q.sustained} onward. Both lines reinvest dividends and are before inflation.`);
+setText("qqq-catch", `The catch: They were almost tied at the end of ${q.catch} (${money(q.at_catch.qqq)} for QQQ vs.
+  ${money(q.at_catch.stocks)} for the S&P 500). QQQ fell behind again in ${q.catch + 1}, then stayed ahead every year end from
+  ${q.sustained} on. Both include dividends and are before inflation. In real life, very few investors actually held QQQ the whole way, and its high trading turnover shows people tend to pile in after big runs and sell in drops.`);
 draw("qqq-chart", (host, width) => timeChart(host, width, {start: q.start, end: last, lines: qLines,
   label: "QQQ and S&P 500 balances with dividends reinvested", bands: [{start: q.catch, end: last, color: "#eef3f5"}]}));
 
@@ -1040,10 +1101,9 @@ html("crash-grid", data.crash_groups.map((group, i) => `<article class="panel cr
       return `<td class="${ret < 0 ? "down" : "up"}">${signedRate(ret)}</td>`;
     }).join("")}</tr>`).join("")}</tbody></table></article>`).join(""));
 const fallingGold = data.stock_down.filter(year => data.cross_real.gold[year] < 0).length;
-setText("crash-takeaway", `Different crashes had different winners. Treasuries gained buying power in ${techBust.at(-1)} and
-  ${financialCrisis[0]} and fell with stocks in ${inflationShock.at(-1)} and ${rateSpike[0]}. Gold gained in both years
-  of the inflation shock and fell in ${fallingGold} of the ${data.stock_down.length} years stocks fell. No asset in the table
-  held up in every one of these years.`);
+setText("crash-takeaway", `Nothing held up in every crash. Treasuries gained buying power in ${techBust.at(-1)} and
+  ${financialCrisis[0]}, and fell right alongside stocks in ${inflationShock.at(-1)} and ${rateSpike[0]}. Gold was up in both years
+  of the ${yearRange(inflationShock[0], inflationShock.at(-1))} inflation shock, and still fell in ${fallingGold} of the ${data.stock_down.length} years stocks were down.`);
 
 const stockDown = data.stock_down;
 const highInfl = data.high_inflation;
@@ -1055,7 +1115,7 @@ const corr = v => v === null ? "No data" : (v > 0 ? "+" : "") + number(v, 2);
 const corrHead = {stocks: "Stocks", gold: "Gold", bonds: "Treasuries", comm: "Commodities", oil: "Oil", cash: "Cash",
   reits: "Listed property funds", homes: "Home prices"};
 html("cross-body",
-  `<h3>Years that stocks fell and years with high inflation</h3>
+  `<h3>Years stocks fell and years with high inflation</h3>
   ${note(`Stocks fell before inflation in ${stockDown.length} years (${stockDown.join(", ")}).
     Consumer inflation was at least ${threshold} in ${highInfl.length} years (${highInfl.join(", ")}).`)}
   ${table("Returns by condition", ["Asset", "Average after inflation when stocks fell", "Years up", "Average after inflation with high inflation", "Years up", "Average after inflation across all years"],
@@ -1064,19 +1124,19 @@ html("cross-body",
   ${table("All high inflation years", ["Year", "Consumer inflation", ...cross.map(k => corrHead[k])],
       highInfl.map(y => [y, rate(valueAt("cpi", y)), ...cross.map(k => signedRate(data.cross_real[k][y]))]), true)}
   <h3>How returns moved together, ${dGroup}</h3>
-  ${note("A reading of +1 means they moved together, −1 means opposite and 0 means no straight line relationship. The small groups of years below give less stable readings.")}
+  ${note("+1 means two assets moved together, -1 means opposite, and 0 means no clear link. Smaller groups of years are noisier.")}
   ${table("Full correlation grid", ["Asset", ...cross.map(k => corrHead[k])], cross.map(k =>
     [corrHead[k], ...cross.map(other => corr(correlation.matrix_all_years[k][other]))]), true)}
   ${table("Correlations by condition", ["Asset", "With stocks, all years", "With inflation, all years", "With stocks in stock loss years", "With stocks in high inflation years"],
     cross.map(k => [crossLabels[k], corr(rRow[k].corr_with_stocks_all), corr(rRow[k].corr_with_inflation_all),
       corr(rRow[k].corr_with_stocks_in_stock_down_years), corr(rRow[k].corr_with_stocks_in_high_inflation_years)]), true)}
   <h3>Worst drop in buying power</h3>
-  ${note("Measured from one year end to another, with income reinvested where the series includes it.")}
+  ${note("Measured year end to year end, with dividends or rent reinvested where available.")}
   ${table("Worst declines after inflation", ["Asset", "Years covered", "Loss", "Peak to low", "Back to peak"],
     Object.entries(data.worst_drawdown).map(([key, row]) =>
       [crossLabels[key], yearRange(row.first, row.last), rate(row.drop), yearRange(row.peak, row.low), row.recovery || `Below peak at end of ${last}`]), true)}
   <h3>Return for the swings you take</h3>
-  <p class="note">${dGroup}. The score divides the average return above Treasury bills by how much that extra return swings year to year.
+  <p class="note">${dGroup}. Average return above Treasury bills divided by how much that extra return swings year to year.
   <span class="jargon">${jargon.sharpe}</span></p>
   ${table("Growth and swings", ["Asset", "Yearly growth after inflation", "Yearly growth before inflation", "Average yearly return", "How much it swings year to year", "Extra return over Treasury bills", "Return for the swings you take", "Worst year after inflation", `${exactMoney(base)} became after inflation`],
     b4.reward_vs_bumpiness.rows.map(row => [crossLabels[row.key], pct(row.compound_yearly_after_inflation_pct),
@@ -1095,13 +1155,13 @@ const profitLabels = ["Under 15x", "15x to under 25x", "25x to under 35x", "35x 
 const profitGauge = series.cape.label;
 const yearsOfProfits = Number(profitGauge.match(/\d+/)[0]);
 const currentValue = data.preliminary_profit_multiple;
-setText("valuation-lead", `Stocks look normal on next year’s expected profits, about ${times(forward.now)}, and very expensive on the last
+setText("valuation-lead", `Stocks look normal on next year’s expected profits, about ${times(forward.now)} (Graham and Bogle preferred profits over several years to one year of Wall Street forecasts), and very expensive on the last
   ${yearsOfProfits} years of profits, about ${Math.round(currentValue)}x.`);
 html("valuation-cards", annualSnapshot(priceGauge, times(forward.now), `FactSet report, ${shortDate(forward.now_date)}`)
-  + annualSnapshot(profitGauge, times(currentValue), "December 2026, preliminary"));
-setText("valuation-catch", `The catch: Only ${longest.sample_size} year-ends, all from the ${yearRange(bubbleYears[0], bubbleYears.at(-1))} tech bubble, were in the 35+ group.`);
+  + annualSnapshot(profitGauge, times(currentValue), "December 2026 reading, preliminary"));
+setText("valuation-catch", `The catch: Only ${longest.sample_size} year ends were in the 35x+ group. All three starts above 35x were around the tech boom, from ${yearRange(bubbleYears[0], bubbleYears.at(-1))}.`);
 const bogle = data.bogle;
-setText("price-insight", `Bogle showed how changes in what people paid for profits could dominate a decade and added only about
+setText("price-insight", `Bogle showed that swings in what people pay for profits can drive a single decade, and only added about
   ${rate(bogle.yearly_price_multiple_change)} a year from ${bogle.first_return_year} to ${bogle.end_year}.`);
 function valuationChart(host, width) {
   const height = 145;
@@ -1135,37 +1195,38 @@ const valSummary = table("Valuation readings", ["Measure", "Reading", "Context"]
   [priceGauge, times(forward.now),
     `${times(forward.dec_2025)} at end of ${last}. Averages for 5, 10, 15, 20 and 25 years:
      ${[5, 10, 15, 20, 25].map(n => times(forward[`avg_${n}y`])).join(", ")}.`],
-  [profitGauge, times(decValue), `${times(val.cape.avg_1881_2023)} average from 1881 to 2023. ${shillerNote}`],
+  [profitGauge, times(decValue), `End of ${last}. ${times(val.cape.avg_1881_2023)} average from 1881 to 2023. ${shillerNote}`],
   [series.pe.label, times(valueAt("pe", last)), `December ${last}.`],
   [series.div_yield.label, pct(valueAt("div_yield", last)), `December ${last}.`],
-  [series.buffett_ind.label, pct(val.buffett.end_2025_pct), series.buffett_ind.definition],
+  [series.buffett_ind.label, pct(val.buffett.end_2025_pct), "Estimated value of U.S. nonfinancial companies (public and private) divided by U.S. economic output. Leaves out financial companies."],
   [series.debt_gdp.label, pct(val.debt.end_2025_pct), `Debt held by the public was ${pct(val.debt.held_by_public_pct)} of the economy.`],
   [topGauge, pct(top.end_2025_pct), `${pct(top.end_2024_pct)} at end of ${last - 1}.`],
   ["Profit yield minus the government bond rate after inflation", `${number(val.erp.end_2025_pct, 2)} points`,
-    `End of ${last}. Inverse of the price multiple on 10 years of profits, less the 10-year government bond rate after inflation.`],
+    `End of ${last}. Profit yield on 10 years of profits, minus the 10 year Treasury rate after inflation.`],
   ["Expected profit yield minus the quoted government bond rate", `${number(gap.spread, 2)} points`,
-    `${exactPct(gap.earnings_yield, 2)} expected profit yield less the ${exactPct(gap.bond_yield, 2)} 10-year government bond rate on ${shortDate(gap.date)}. Before inflation.`]
+    `${exactPct(gap.earnings_yield, 2)} expected profit yield minus the ${exactPct(gap.bond_yield, 2)} 10 year Treasury rate on ${shortDate(gap.date)}. Before inflation.`]
 ], true);
 
 html("valuation-body", valSummary + `<p class="note">The 25 year low for the multiple on expected profits was
   ${times(forward.low_25y)} on ${shortDate(forward.low_date)}. ${safe(forward.why_it_fell.replace("12-month", "12 month"))}
   ${sourceLink(forward.report_url, "December FactSet report")} · ${sourceLink(forward.urls[1], "November FactSet figures")}</p>
-  ${note(`In 2010 stocks cost ${times(data.valuation_2010.multiple)} their 10 year profit average and made
-    ${rate(data.valuation_2010.real_rate)} a year after inflation over the next decade. In a straight line fit, starting
-    prices accounted for about ${rate(data.valuation_r_squared, 0)} of the variation in the next 10 year yearly return.`)}
+  ${note(`High prices do not guarantee a bad decade. In 2010, stocks traded at ${times(data.valuation_2010.multiple)} their 10 year profit average and still made
+    ${rate(data.valuation_2010.real_rate)} a year after inflation over the next 10 years. Historically, starting prices explained about ${rate(data.valuation_r_squared, 0)} of the difference in next decade returns.`)}
   <h3>Stock returns over the next decade after inflation</h3>
   ${valTables.map(([label, group], i) => `<h4>${safe(label)} ${i === 1 ? `<span class="jargon">${jargon.ecy}</span>` : ""}</h4>
     ${table(label, ["Starting level", "Year ends", "Middle yearly result", "Range per year"],
       Object.entries(group).map(([name, row]) => [name.replace(/(\d)-(\d)/, "$1 to $2"), row.start_years,
         pct(row.median_next10_real), `${pct(row.worst)} to ${pct(row.best)}`]))}`).join("")}
-  ${note("The two profit yield gaps compare yields. They do not capture the extra return stocks actually paid over bonds. Historical stock and bond returns are in the sources drawer.")}`);
+  ${note("Past stock returns when government debt was high are just a small sample, not a guarantee. After 1946, artificially low interest rates helped shrink debt from over 100% to 33% by 1980, at bondholders’ expense.")}
+  ${note("These two gaps only compare starting yields, not what stocks actually returned over bonds. Actual historical stock and bond returns are in the sources section below.")}`);
 
 const badStats = data.holds.map(n => [n, b1.rolling[`${n}y`].after_inflation]);
 const [[shortHold, shortBad], [longHold, longBad]] = badStats;
-setText("bad-lead", `The worst ${shortHold} years left ${exactMoney(base)} in U.S. stocks with
-  ${money(shortBad.worst.ten_k_became)} in buying power. The worst ${longHold} years left it with
-  ${money(longBad.worst.ten_k_became)}. All ${longBad.periods} of those longer stretches gained buying power.
-  They overlap and fit only ${longBad.separate_periods} separate stretches.`);
+setText("bad-lead", `In the worst ${shortHold} years, ${exactMoney(base)} in U.S. stocks shrank to
+  ${money(shortBad.worst.ten_k_became)} in buying power. In the worst ${longHold} years, it still grew to
+  ${money(longBad.worst.ten_k_became)}. Every single ${longHold} year stretch gained buying power
+  (${longBad.periods} overlapping periods, ${longBad.separate_periods} completely separate ones).
+  The biggest gap across investing history is staying in the seat: Bogle found real fund investors earned about 6.3% a year while the S&P 500 made 9.1%, mostly from jumping in and out at the wrong times.`);
 html("bad-cards", badStats.map(([n, stat]) => {
   const [a, b] = stat.worst.years.split("-").map(Number);
   return annualSnapshot(`Worst ${n} years`, money(stat.worst.ten_k_became),
@@ -1180,7 +1241,7 @@ html("recovery-body", table("When buying power recovered", ["Crash", "Peak to bo
     crashRecovery({back_to_even: c.price_back_to_even, years: c.price_years_to_even}),
     crashRecovery(c.with_dividends_before_inflation), crashRecovery(c.with_dividends_after_inflation)
   ]), true) + note("Price drops use daily closing prices. Dividend recoveries use monthly data for the early crashes and daily SPY fund data for the later crashes.")
-  + `<p class="note">Buffett’s line on borrowing stayed with me. “Any series of positive numbers, however impressive the numbers may be,
+  + `<p class="note">One Buffett line I always come back to on borrowing: “Any series of positive numbers, however impressive the numbers may be,
     evaporates when multiplied by a single zero.” ${sourceLink("https://www.berkshirehathaway.com/letters/2010ltr.pdf#page=21", "Shareholder letter")}</p>`);
 
 const benchmarks = b2.long_run_1928_2025;
@@ -1212,7 +1273,7 @@ const sourceChoices = [
   ["Stock prices without dividends", series.stock_price.source, series.stock_price.url],
   ["Stock valuation history", series.cape.source, series.cape.url],
   ["Expected profits", "FactSet Earnings Insight, December 2026", forward.report_url],
-  ["December government bond rate", "Federal Reserve, FRED DGS10; frozen daily observations in raw/v6",
+  ["December government bond rate", "Federal Reserve, FRED DGS10, daily readings",
     "https://fred.stlouisfed.org/series/DGS10"],
   ["U.S. recessions", series.recessions.source, "https://fred.stlouisfed.org/series/USREC"],
   ["Tax rules", "IRS publications on residential rentals, property exchanges and inherited cost basis",
@@ -1252,7 +1313,7 @@ html("reference-tables",
     + table("International stocks", ["Market", "Yearly after inflation", "Worst year where recorded"],
       Object.entries(globe.rows).sort(([, a], [, b]) => b - a).map(([country, v]) =>
         [country, pct(v), globe.worst_year[country] ? `${pct(globe.worst_year[country][0])} in ${globe.worst_year[country][1]}` : "No data"]))
-    + note(plain(globe.source)) + note(japan.source))
+    + note(prose(plain(globe.source))) + note(prose(japan.source)))
   + disclosure("QQQ and stocks in the same calendar years",
     table("Stock declines before inflation", ["Year", "QQQ", "S&P 500"],
       [financialCrisis[0], rateSpike[0]].map(y => [y, signedRate(valueAt("qqq", y)), signedRate(valueAt("stocks", y))]))
@@ -1276,12 +1337,12 @@ html("reference-tables",
     + note(`${turnover.jpm_1985_top10_in_latest_top10.length} of the ${jpm.top10_1985_unordered.length} biggest companies from 1985
       were among the largest in the latest fund snapshot. J.P. Morgan’s September 2026 figures put the biggest companies at
       ${pct(jpm.top10_share_of_market_cap_sep30_2026)} of stock market value and ${pct(jpm.top10_share_of_earnings_sep30_2026)} of profits.`)
-    + note(plain(turnover.spdji_1965)))
+    + note(prose(plain(turnover.spdji_1965))))
   + disclosure("Stock prices and profits for one company", '<div id="calculator"></div>')
   + disclosure("Principal sources and formulas", `<ul class="sources-list">${sourceChoices.map(([label, description, url]) =>
-    `<li><strong>${safe(label)}</strong><div class="${label === "Listed and private property funds" ? "jargon" : "note"}">${safe(description)}.
+    `<li><strong>${safe(label)}</strong><div class="${label === "Listed and private property funds" ? "jargon" : "note"}">${safe(prose(description))}.
       ${sourceLink(url, "Source")}</div></li>`).join("")}</ul>`
-    + note("Balances multiply yearly growth factors. Buying power divides by the consumer price growth factor. The explorer starts at year end and ranks only windows with the same number of full calendar years.")
+    + note("Balances compound each year's return. Buying power adjusts for consumer inflation. Everything starts at year end and only compares stretches with the same number of full calendar years.")
     + note("The property model applies each year's rent yield to the starting home value. It grows the home price, pays the fixed loan from net rent and grows any spare rent in more homes or in Treasury bills. Outside cash is added at year end only when the spare balance runs out.")
     + note("The rate on cash is the yearly rate that connects all dated cash contributions to the final balance. Cash totals are the actual dollars put in over time. Homeowner payments are housing costs as well as cash outlays."))
 );
@@ -1335,9 +1396,9 @@ selectOptions("annual-series", Object.entries(series).map(([key, item]) => [key,
 function updateAnnual() {
   const key = byId("annual-series").value;
   const item = series[key];
-  const subtitle = `<p class="note">${yearRange(item.first_year, item.last_year)}. ${safe(item.definition)}
+  const subtitle = `<p class="note">${yearRange(item.first_year, item.last_year)}. ${safe(prose(item.definition))}
     ${jargon[key] ? `<span class="jargon">${jargon[key]}</span>` : ""}</p>`;
-  const source = `<p class="note"><span class="${key === "reits" ? "jargon" : ""}">${safe(item.source)}.</span>
+  const source = `<p class="note"><span class="${key === "reits" ? "jargon" : ""}">${safe(prose(item.source))}.</span>
     ${item.url ? sourceLink(item.url, "Source") : ""}</p>`;
   html("annual-table", subtitle + source + table(item.label, ["Year", "Reading"],
     data.years.map(y => [y, units(key, valueAt(key, y))])));
@@ -1477,12 +1538,12 @@ function fieldName(key) {
     .replace(/\bodce\b/gi, "private commercial funds").replace(/\breits?\b/gi, "listed real estate funds")
     .replace(/\bcape\b/gi, "price vs. 10 years of profits").replace(/\becy\b/gi, "profit yield less real bond rate")
     .replace(/\bsp500\b/gi, "S&P 500"));
-  return translateLabel(text.charAt(0).toUpperCase() + text.slice(1));
+  return prose(translateLabel(text.charAt(0).toUpperCase() + text.slice(1)));
 }
 
 function flatten(record, trail = [], rows = []) {
   if (record === null || typeof record !== "object") {
-    rows.push([trail.join(" / "), typeof record === "string" ? plain(record) :
+    rows.push([trail.join(" / "), typeof record === "string" ? prose(plain(record)) :
       record === null ? "No data" : typeof record === "boolean" ? (record ? "Yes" : "No") : String(record)]);
     return rows;
   }
@@ -1506,7 +1567,7 @@ function updateArchive() {
   const filtered = rows.filter(row => filter.every(term => row.join(" ").toLowerCase().includes(term)));
   const start = archivePage * perPage;
   setText("archive-definition", definition);
-  setText("archive-source", source);
+  setText("archive-source", prose(source));
   const pageRows = filtered.slice(start, start + perPage);
   html("archive-table", pageRows.length ? `<div class="table-wrap"><table aria-label="${safe(label)}"><thead>
     <tr><th scope="col">Measure</th><th scope="col">Recorded value</th></tr></thead><tbody>${pageRows.map(([title, v]) =>
@@ -1526,6 +1587,35 @@ byId("sources").querySelector("details").addEventListener("toggle", event => {
   if (event.target.open && byId("annual-drawer").open) updateAnnual();
 });
 document.querySelector('.masthead a').addEventListener("click", () => { byId("all-sources").open = true; });
+
+function polishDom() {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  let n;
+  while ((n = walker.nextNode())) {
+    if (n.parentElement && n.parentElement.closest("script,style,template")) continue;
+    nodes.push(n);
+  }
+  for (const t of nodes) {
+    if (!t.nodeValue.trim()) continue;
+    const lead = t.nodeValue.match(/^\s*/)[0], tail = t.nodeValue.match(/\s*$/)[0];
+    const cleaned = lead + prose(t.nodeValue) + tail;
+    if (cleaned !== t.nodeValue) t.nodeValue = cleaned;
+  }
+  document.querySelectorAll("[aria-label],[title]").forEach(el => {
+    for (const attr of ["aria-label", "title"]) {
+      const v = el.getAttribute(attr);
+      if (v) { const c = prose(v); if (c !== v) el.setAttribute(attr, c); }
+    }
+  });
+}
+polishDom();
+let polishQueued = false;
+new MutationObserver(() => {
+  if (polishQueued) return;
+  polishQueued = true;
+  requestAnimationFrame(() => { polishQueued = false; polishDom(); });
+}).observe(document.body, {childList: true, subtree: true, characterData: true});
 
 })();</script>
 </body>
