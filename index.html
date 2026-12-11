@@ -438,7 +438,7 @@
   const held = key => `${parseInt(key, 10)} ${key === "1y" ? "year" : "years"}`;
   const lengthLabel = key => `${parseInt(key, 10)}-year`;
   const esc = value => String(value ?? dash).replace(/[&<>"']/g, char =>
-    ({"&": "&", "<": "<", ">": ">", '"': """, "'": "&#39;"})[char]);
+    ({"&": "\u0026amp;", "<": "\u0026lt;", ">": "\u0026gt;", '"': "\u0026quot;", "'": "\u0026#39;"})[char]);
   const displayHtml = value => esc(display(value));
   const note = value => `<small>${displayHtml(value)}</small>`;
   const reportDate = value => value.replace(/^As of (\d+)-(\w+)-(\d{4})$/, (_, day, month, year) =>
