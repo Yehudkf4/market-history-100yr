@@ -293,7 +293,7 @@ legend { font-weight: 650; padding: 0 6px 0 0; font-size: 14px; }
   </section>
 
   <section id="bad-stretches">
-    <h2>How long the bad stretches lasted</h2>
+    <h2>How long the bad periods lasted</h2>
     <p id="bad-lead" class="lede"></p>
     <div id="bad-cards" class="snapshots"></div>
     <details>
@@ -406,6 +406,7 @@ const cleanPublic = text => String(text)
   .replace(/\.{2,}/g, ".").replace(/\s+,/g, ",").replace(/,\s*\./g, ".").replace(/\s+([.;])/g, "$1").replace(/\(\s*\)/g, "").replace(/\s{2,}/g, " ").trim();
 const prose = text => /^https?:\/\/\S+$/.test(String(text).trim()) ? String(text) : proseWords(cleanPublic(text));
 const proseWords = text => String(text)
+  .replace(/\bstretches\b/g, "periods").replace(/\bStretches\b/g, "Periods").replace(/\bstretch\b/g, "period").replace(/\bStretch\b/g, "Period")
   .replace(/\bNFI-ODCE\b/g, "NFI\u0001ODCE").replace(/\bN-PORT\b/g, "N\u0001PORT")
   .replace(/\b09-Dec-2026\b/g, "Dec 9, 2026")
   .replace(/\b(\d{1,2})-(yr|year)s?\b/gi, "$1 year")
@@ -787,7 +788,7 @@ function updateExplorer() {
   const rankNote = byId("rank-note");
   rankNote.hidden = length !== 25;
   rankNote.textContent = length === 25
-    ? `This chart ranks ${count} stretches of 25 years, starting from the end of ${first}. The full history below counts ${b1.rolling["25y"].after_inflation.periods}, because it also includes the end of ${first - 1} to the end of ${first - 1 + 25}.`
+    ? `This chart ranks ${count} periods of 25 years, starting from the end of ${first}. The full history below counts ${b1.rolling["25y"].after_inflation.periods}, because it also includes the end of ${first - 1} to the end of ${first - 1 + 25}.`
     : "";
   const lines = [plotLine("S&P 500", blue, path)];
   const delayed = [];
@@ -930,9 +931,9 @@ function renderResidential(model, ownerView) {
   const home = cases[key], stocks = cases[stockKey];
   const homeName = ownerView ? "Equity in your home" : "Modeled rental";
   const stockName = stockKey === "stocks" ? "S&P 500 with dividends" : "S&P 500 with matched cash";
-  const lines = [plotLine(homeName, teal, home[mode]), plotLine(stockName, blue, stocks[mode], 1)];
+  const lines = ownerView ? [plotLine(homeName, teal, home[mode])] : [plotLine(homeName, teal, home[mode]), plotLine(stockName, blue, stocks[mode], 1)];
   const assumptions = ownerView
-    ? `Payments bought a place to live and built home equity. The stock line starts with only the same ${exactMoney(base)}. The mortgage is paid off by ${model.paid_off_year}.`
+    ? `Payments bought a place to live and built home equity. The mortgage is paid off by ${model.paid_off_year}.`
     : mortgage
       ? `${spare === "property" ? "Assumes net rent buys more homes" : "Assumes spare rent is held in Treasury bills"}, no closing costs or vacancies, and net rent yield stays flat after ${data.observed_rent_last}. Borrowing works both ways: in a real downturn, like the 1970s farmland bust Buffett wrote about, owners with big loans can get wiped out.`
       : `Assumes net rent buys more homes, no closing costs or vacancies, and net rent yield stays flat after ${data.observed_rent_last}.`;
@@ -948,8 +949,8 @@ function renderResidential(model, ownerView) {
     ${note(startLabel)}<div class="estate-assumptions"><strong>${description}</strong>
     ${ownerView ? note(`${downPct} down, ${mortgageTerms(start)}`) : ""}${note(assumptions)}</div>
     <div class="estate-stats">${estateStat(lines[0], home[mode][last], home.irr, showCash ? home.cash_put_in : null, irrBasis)}
-    ${estateStat(lines[1], stocks[mode][last], stocks.irr, showCash ? stocks.cash_put_in : null, irrBasis)}</div>`);
-  html("estate-extra", note(`The shaded stretch marks ${yearRange(housing.start, housing.end)}, when national home prices fell
+    ${ownerView ? "" : estateStat(lines[1], stocks[mode][last], stocks.irr, showCash ? stocks.cash_put_in : null, irrBasis)}</div>`);
+  html("estate-extra", note(`The shaded period marks ${yearRange(housing.start, housing.end)}, when national home prices fell
     ${rate(-housing.real, 0)} after inflation. ${stockExplanation}`));
   estateChart(start, lines, realEstateDrawBand);
 }
@@ -1081,7 +1082,7 @@ setText("qqq-lead", `QQQ took about ${q.catch - q.start} years from the end of $
 html("qqq-legend", qLines.map(line => `${legendItem(line)} <strong>${money(line.path[last])}</strong>`).join(" "));
 setText("qqq-catch", `The catch: They were almost tied at the end of ${q.catch} (${money(q.at_catch.qqq)} for QQQ vs.
   ${money(q.at_catch.stocks)} for the S&P 500). QQQ fell behind again in ${q.catch + 1}, then stayed ahead every year end from
-  ${q.sustained} on. Both include dividends and are before inflation. In real life, very few investors actually held QQQ the whole way, and its high trading turnover shows people tend to pile in after big runs and sell in drops.`);
+  ${q.sustained} on. Both include dividends and are before inflation. The S&P 500 pays more in dividends than QQQ, so a price only chart makes the gap look bigger than it was. The chart shows what holding the whole way would have earned, not what investors actually earned.`);
 draw("qqq-chart", (host, width) => timeChart(host, width, {start: q.start, end: last, lines: qLines,
   label: "QQQ and S&P 500 balances with dividends reinvested", bands: [{start: q.catch, end: last, color: "#eef3f5"}]}));
 
@@ -1224,7 +1225,7 @@ const badStats = data.holds.map(n => [n, b1.rolling[`${n}y`].after_inflation]);
 const [[shortHold, shortBad], [longHold, longBad]] = badStats;
 setText("bad-lead", `In the worst ${shortHold} years, ${exactMoney(base)} in U.S. stocks shrank to
   ${money(shortBad.worst.ten_k_became)} in buying power. In the worst ${longHold} years, it still grew to
-  ${money(longBad.worst.ten_k_became)}. Every single ${longHold} year stretch gained buying power
+  ${money(longBad.worst.ten_k_became)}. Every single ${longHold} year period gained buying power
   (${longBad.periods} overlapping periods, ${longBad.separate_periods} completely separate ones).
   The biggest gap across investing history is staying in the seat: Bogle found real fund investors earned about 6.3% a year while the S&P 500 made 9.1%, mostly from jumping in and out at the wrong times.`);
 html("bad-cards", badStats.map(([n, stat]) => {
@@ -1342,7 +1343,7 @@ html("reference-tables",
   + disclosure("Principal sources and formulas", `<ul class="sources-list">${sourceChoices.map(([label, description, url]) =>
     `<li><strong>${safe(label)}</strong><div class="${label === "Listed and private property funds" ? "jargon" : "note"}">${safe(prose(description))}.
       ${sourceLink(url, "Source")}</div></li>`).join("")}</ul>`
-    + note("Balances compound each year's return. Buying power adjusts for consumer inflation. Everything starts at year end and only compares stretches with the same number of full calendar years.")
+    + note("Balances compound each year's return. Buying power adjusts for consumer inflation. Everything starts at year end and only compares periods with the same number of full calendar years.")
     + note("The property model applies each year's rent yield to the starting home value. It grows the home price, pays the fixed loan from net rent and grows any spare rent in more homes or in Treasury bills. Outside cash is added at year end only when the spare balance runs out.")
     + note("The rate on cash is the yearly rate that connects all dated cash contributions to the final balance. Cash totals are the actual dollars put in over time. Homeowner payments are housing costs as well as cash outlays."))
 );
@@ -1538,7 +1539,7 @@ function fieldName(key) {
     .replace(/\bodce\b/gi, "private commercial funds").replace(/\breits?\b/gi, "listed real estate funds")
     .replace(/\bcape\b/gi, "price vs. 10 years of profits").replace(/\becy\b/gi, "profit yield less real bond rate")
     .replace(/\bsp500\b/gi, "S&P 500"));
-  return prose(translateLabel(text.charAt(0).toUpperCase() + text.slice(1)));
+  return prose(translateLabel(text.charAt(0).toUpperCase() + text.slice(1))).replace(/\bstretches\b/g, "periods").replace(/\bStretches\b/g, "Periods");
 }
 
 function flatten(record, trail = [], rows = []) {
