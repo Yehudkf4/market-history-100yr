@@ -382,7 +382,7 @@ const shortDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value)
     ? new Intl.DateTimeFormat("en-US", {timeZone: "UTC", month: "short", year: "numeric"}).format(new Date(value + "-01T00:00:00Z"))
     : value;
 const safe = value => String(value ?? "No data").replace(/[&<>"']/g,
-  ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': """, "'": "&#39;"})[ch]);
+  ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&#34;", "'": "&#39;"})[ch]);
 const plain = text => String(text).replace(/[\u2013\u2014]/g, " to ").replace(/(\d{4})-(?=\d{4}\b|\d{2}\b(?!-\d))/g, "$1 to ")
   .replace(/reward per bump/gi, "Return for the swings you take").replace(/bumpiness/gi, "Yearly swings");
 const sourceLink = (url, text) => `<a href="${safe(url)}">${safe(text)}</a>`;
